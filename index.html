@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draw in 10 Seconds</title>
+<style>
+  :root{
+    --sky: #2E86D9;
+    --sky-deep: #1F66AB;
+    --sun: #F0B21C;
+    --sun-deep: #D19A15;
+    --coral: #E85C63;
+    --good: #4C9A5B;
+    --ink: #2B2320;
+    --ink-soft: #7A7269;
+    --line: #E4DED2;
+    --paper: #FFFFFF;
+    --board: #FBF6EA;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body{
+    margin:0; padding:0;
+    width:100%; height:100%;
+    background: transparent;
+    font-family: Arial, Helvetica, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .stage{
+    width:100vw;
+    aspect-ratio: 16 / 9;
+    max-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:transparent;
+  }
+
+  .window{
+    position:relative;
+    width:min(88vh, 97vw);
+    aspect-ratio: 16 / 10;
+    max-width:820px;
+    background: var(--paper);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    padding: clamp(14px, 2vh, 20px) clamp(16px, 2.4vw, 26px);
+    display:flex;
+    flex-direction:column;
+    gap: clamp(8px, 1.3vh, 12px);
+    box-shadow: 0 8px 22px rgba(43,35,32,0.06);
+    overflow:hidden;
+  }
+
+  .header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .title h1{
+    margin:0;
+    font-weight:800;
+    color: var(--sky-deep);
+    font-size: clamp(16px, 2.8vh, 22px);
+  }
+  .subtitle{
+    margin: 4px 0 0;
+    font-size: clamp(10px, 1.6vh, 12.5px);
+    color: var(--ink-soft);
+    font-weight:600;
+  }
+
+  .progress{
+    font-size: clamp(10px, 1.6vh, 12px);
+    color: var(--ink-soft);
+    font-weight:700;
+    white-space:nowrap;
+    padding-top:3px;
+  }
+
+  .btn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    background: var(--sky);
+    color:#fff;
+    font-family:inherit;
+    font-weight:700;
+    font-size: clamp(11px, 1.7vh, 13.5px);
+    padding: 10px 20px;
+    border-radius: 12px;
+    transition: transform .12s ease, background .12s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{ background: var(--sky-deep); }
+  .btn:active{ transform: scale(0.96); }
+  .btn.ghost{
+    background: var(--board);
+    color: var(--sky-deep);
+    border: 1px solid var(--line);
+  }
+  .btn.ghost:hover{ background: #F3ECD9; }
+  .btn.small{
+    padding: 7px 14px;
+    font-size: clamp(10px, 1.5vh, 12px);
+  }
+
+  /* ---------- start / end screens ---------- */
+  .screen{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap: clamp(10px, 1.8vh, 16px);
+    padding: 10px;
+  }
+  .screen.hidden{ display:none; }
+  .screen .big-emoji{ font-size: clamp(38px, 8vh, 60px); }
+  .screen h2{
+    margin:0;
+    color: var(--sky-deep);
+    font-size: clamp(16px, 2.8vh, 22px);
+    font-weight:800;
+  }
+  .screen p{
+    margin:0;
+    max-width: 420px;
+    color: var(--ink-soft);
+    font-size: clamp(11px, 1.8vh, 13.5px);
+    font-weight:600;
+    line-height:1.5;
+  }
+  .word-list-preview{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    justify-content:center;
+    max-width:480px;
+  }
+  .word-chip{
+    background: var(--board);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:4px 12px;
+    font-size: clamp(9.5px, 1.4vh, 11px);
+    color: var(--sky-deep);
+    font-weight:700;
+  }
+
+  /* ---------- gallery screen ---------- */
+  .gallery-screen{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap: clamp(6px, 1.2vh, 10px);
+    min-height:0;
+  }
+  .gallery-screen.hidden{ display:none; }
+  .gallery-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .gallery-header h2{
+    margin:0;
+    color: var(--sky-deep);
+    font-size: clamp(14px, 2.4vh, 18px);
+    font-weight:800;
+  }
+  .gallery-close{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    background: var(--board);
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight:800;
+    line-height:1;
+    flex-shrink:0;
+  }
+  .gallery-close:hover{ background: #F3ECD9; }
+  .gallery-grid{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: clamp(8px, 1.4vh, 12px);
+    padding: 2px;
+  }
+  .gallery-card{
+    background: var(--board);
+    border:1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    align-items:center;
+  }
+  .gallery-card img{
+    width:100%;
+    aspect-ratio: 4/3;
+    object-fit: contain;
+    background: #FFFFFF;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .gallery-card .gallery-label{
+    font-size: clamp(9.5px, 1.4vh, 11px);
+    font-weight:800;
+    color: var(--sky-deep);
+    letter-spacing:0.5px;
+  }
+  .gallery-footer{
+    display:flex;
+    justify-content:center;
+    padding-top:2px;
+  }
+
+  /* ---------- play screen ---------- */
+  .play-screen{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap: clamp(8px, 1.3vh, 12px);
+    min-height:0;
+  }
+  .play-screen.hidden{ display:none; }
+
+  .word-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+  }
+  .word-display{
+    font-size: clamp(20px, 4vh, 32px);
+    font-weight:800;
+    color: var(--ink);
+    letter-spacing:1px;
+    background: var(--board);
+    border: 2px dashed var(--sun);
+    border-radius: 16px;
+    padding: 8px 28px;
+  }
+  .timer-ring{
+    position:relative;
+    width: clamp(44px, 8vh, 60px);
+    height: clamp(44px, 8vh, 60px);
+    flex-shrink:0;
+  }
+  .timer-ring svg{ width:100%; height:100%; transform: rotate(-90deg); }
+  .timer-ring circle{
+    fill:none;
+    stroke-width: 6;
+  }
+  .timer-ring .bg{ stroke: var(--line); }
+  .timer-ring .fg{
+    stroke: var(--sky);
+    stroke-linecap: round;
+    transition: stroke-dashoffset .2s linear, stroke .2s ease;
+  }
+  .timer-ring .fg.urgent{ stroke: var(--coral); }
+  .timer-num{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size: clamp(13px, 2.2vh, 17px);
+    color: var(--sky-deep);
+  }
+  .timer-num.urgent{ color: var(--coral); }
+
+  .canvas-wrap{
+    flex:1;
+    min-height:0;
+    background: var(--board);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: clamp(6px, 1vh, 10px);
+    display:flex;
+  }
+  canvas{
+    flex:1;
+    width:100%;
+    height:100%;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    touch-action:none;
+    cursor: url("data:image/png;base64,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") 2 54, crosshair;
+  }
+
+  .controls-row{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .btn{ transition:none; }
+    .timer-ring .fg{ transition:none; }
+  }
+
+  @media (max-width: 620px){
+    .window{ width:97vw; aspect-ratio: 3/4; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="window" id="window">
+
+    <div class="header">
+      <div class="title">
+        <h1>Draw in 10 Seconds</h1>
+        <p class="subtitle">A word appears. Grab your pencil. Draw it fast!</p>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- start screen -->
+    <div class="screen" id="startScreen">
+      <div class="big-emoji">✏️</div>
+      <h2>Ready to draw?</h2>
+      <p>You'll see 10 easy school words, one at a time. You have 10 seconds to draw each one before it changes!</p>
+      <button class="btn" id="startBtn">Start Drawing!</button>
+    </div>
+
+    <!-- play screen -->
+    <div class="play-screen hidden" id="playScreen">
+      <div class="word-row">
+        <div class="word-display" id="wordDisplay">WORD</div>
+        <div class="timer-ring">
+          <svg viewBox="0 0 60 60">
+            <circle class="bg" cx="30" cy="30" r="26"></circle>
+            <circle class="fg" id="timerCircle" cx="30" cy="30" r="26"></circle>
+          </svg>
+          <div class="timer-num" id="timerNum">10</div>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="controls-row">
+        <button class="btn ghost small" id="clearBtn">Clear</button>
+        <button class="btn small" id="skipBtn">Next word →</button>
+      </div>
+    </div>
+
+    <!-- gallery screen -->
+    <div class="gallery-screen hidden" id="galleryScreen">
+      <div class="gallery-header">
+        <h2>🎉 Your Drawings!</h2>
+        <button class="gallery-close" id="galleryCloseBtn" title="Close">✕</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="gallery-footer">
+        <button class="btn" id="drawAgainBtn">Draw Again</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const WORDS = ["BOOK", "PEN", "PENCIL", "BAG", "DESK", "CHAIR", "RULER", "BOARD", "CLOCK", "APPLE"];
+  const TIME_PER_WORD = 10;
+
+  const startScreen = document.getElementById("startScreen");
+  const playScreen = document.getElementById("playScreen");
+  const galleryScreen = document.getElementById("galleryScreen");
+  const galleryGrid = document.getElementById("galleryGrid");
+  const startBtn = document.getElementById("startBtn");
+  const drawAgainBtn = document.getElementById("drawAgainBtn");
+  const galleryCloseBtn = document.getElementById("galleryCloseBtn");
+  const skipBtn = document.getElementById("skipBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const wordDisplay = document.getElementById("wordDisplay");
+  const progressEl = document.getElementById("progress");
+  const timerNum = document.getElementById("timerNum");
+  const timerCircle = document.getElementById("timerCircle");
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const CIRC = 2 * Math.PI * 26;
+  timerCircle.style.strokeDasharray = CIRC;
+  timerCircle.style.strokeDashoffset = 0;
+
+  let wordIndex = 0;
+  let timeLeft = TIME_PER_WORD;
+  let timerInterval = null;
+  let drawing = false;
+  let lastX = 0, lastY = 0;
+  let drawings = [];
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const prevData = canvas.width > 0 ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#2B2320";
+  }
+
+  function clearCanvas(){
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+
+  function getPos(e){
+    const rect = canvas.getBoundingClientRect();
+    const point = e.touches ? e.touches[0] : e;
+    return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+  }
+
+  function startDraw(e){
+    e.preventDefault();
+    drawing = true;
+    const p = getPos(e);
+    lastX = p.x; lastY = p.y;
+  }
+  function moveDraw(e){
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x; lastY = p.y;
+  }
+  function endDraw(){ drawing = false; }
+
+  canvas.addEventListener("pointerdown", startDraw);
+  canvas.addEventListener("pointermove", moveDraw);
+  window.addEventListener("pointerup", endDraw);
+
+  function updateTimerRing(){
+    const frac = timeLeft / TIME_PER_WORD;
+    timerCircle.style.strokeDashoffset = CIRC * (1 - frac);
+    timerNum.textContent = timeLeft;
+    const urgent = timeLeft <= 3;
+    timerCircle.classList.toggle("urgent", urgent);
+    timerNum.classList.toggle("urgent", urgent);
+  }
+
+  function showWord(){
+    wordDisplay.textContent = WORDS[wordIndex];
+    progressEl.textContent = "Word " + (wordIndex + 1) + " of " + WORDS.length;
+    timeLeft = TIME_PER_WORD;
+    updateTimerRing();
+    clearCanvas();
+    startTimer();
+  }
+
+  function tick(){
+    timeLeft--;
+    if (timeLeft < 0) {
+      nextWord();
+      return;
+    }
+    updateTimerRing();
+  }
+
+  function captureSnapshot(){
+    drawings.push({ word: WORDS[wordIndex], src: canvas.toDataURL("image/png") });
+  }
+
+  function nextWord(){
+    captureSnapshot();
+    wordIndex++;
+    if (wordIndex >= WORDS.length) {
+      finishGame();
+      return;
+    }
+    showWord();
+  }
+
+  function startTimer(){
+    clearInterval(timerInterval);
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function buildGallery(){
+    galleryGrid.innerHTML = "";
+    drawings.forEach(d => {
+      const card = document.createElement("div");
+      card.className = "gallery-card";
+      const img = document.createElement("img");
+      img.src = d.src;
+      img.alt = d.word;
+      const label = document.createElement("div");
+      label.className = "gallery-label";
+      label.textContent = d.word;
+      card.appendChild(img);
+      card.appendChild(label);
+      galleryGrid.appendChild(card);
+    });
+  }
+
+  function startGame(){
+    wordIndex = 0;
+    drawings = [];
+    startScreen.classList.add("hidden");
+    galleryScreen.classList.add("hidden");
+    playScreen.classList.remove("hidden");
+    resizeCanvas();
+    showWord();
+  }
+
+  function finishGame(){
+    clearInterval(timerInterval);
+    playScreen.classList.add("hidden");
+    buildGallery();
+    galleryScreen.classList.remove("hidden");
+    progressEl.textContent = "";
+  }
+
+  function backToStart(){
+    clearInterval(timerInterval);
+    drawings = [];
+    galleryScreen.classList.add("hidden");
+    playScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+    progressEl.textContent = "";
+  }
+
+  startBtn.addEventListener("click", startGame);
+  drawAgainBtn.addEventListener("click", backToStart);
+  galleryCloseBtn.addEventListener("click", backToStart);
+  clearBtn.addEventListener("click", clearCanvas);
+  skipBtn.addEventListener("click", () => {
+    clearInterval(timerInterval);
+    nextWord();
+  });
+
+  window.addEventListener("resize", () => {
+    if (!playScreen.classList.contains("hidden")) resizeCanvas();
+  });
+})();
+</script>
+
+</body>
+</html>
